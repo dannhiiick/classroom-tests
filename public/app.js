@@ -102,8 +102,9 @@ function renderStudentJoin(code = "") {
       <form class="card" id="student-join">
         <label for="student-name">Ваше имя</label><input id="student-name" name="name" autocomplete="name" maxlength="80" required>
         <label for="student-group">Группа</label><input id="student-group" name="group" maxlength="40" placeholder="Например: ИТиЗД 25/23">
-        <label for="join-code">Код из QR-ссылки</label><input id="join-code" name="code" value="${escapeHtml(code)}" required>
-        <div class="notice">QR-код обновляется каждые 10 секунд. Если ссылка устарела, отсканируйте новый код.</div>
+        ${code
+          ? '<input id="join-code" name="code" type="hidden" value="' + escapeHtml(code) + '" required>'
+          : '<label for="join-code">Код из QR-ссылки</label><input id="join-code" name="code" required><div class="notice">QR-код обновляется каждые 10 секунд. Если ссылка устарела, отсканируйте новый код.</div>'}
         <div class="form-actions"><button class="button">Начать тест</button><button type="button" class="button secondary" id="back">Назад</button></div>
       </form>
     </section>`;

@@ -161,10 +161,57 @@ function publicExam() {
   };
 }
 
-function localTestAnswers(studentName) {
+function shuffledIndices(length, seed) {
+  const indices = Array.from({ length }, (_, index) => index);
+  let value = crypto.createHash("sha256").update(seed).digest();
+  for (let index = indices.length - 1; index > 0; index -= 1) {
+    const offset = index % value.length;
+    value = crypto.createHash("sha256").update(value).digest();
+    const random = value.readUInt32BE(offset % (value.length - 3));
+    const swapIndex = random % (index + 1);
+    [indices[index], indices[swapIndex]] = [indices[swapIndex], indices[index]];
+  }
+  return indices;
+}
+
+function createExamLayout(studentId) {
+  if (!exam) return null;
+  return {
+    questionOrder: shuffledIndices(exam.questions.length, `${studentId}:questions`),
+    optionOrders: exam.questions.map((_question, index) =>
+      shuffledIndices(exam.questions[index].options.length, `${studentId}:options:${index}`)),
+  };
+}
+
+function personalizedExam(student) {
+  if (!exam) return null;
+  const layout = student.examLayout || createExamLayout(student.id);
+  if (!layout) return null;
+  return {
+    id: exam.id,
+    title: exam.title,
+    questions: layout.questionOrder.map((questionIndex) => {
+      const question = exam.questions[questionIndex];
+      return {
+        prompt: question.prompt,
+        options: layout.optionOrders[questionIndex].map((optionIndex) => question.options[optionIndex]),
+      };
+    }),
+    startedAt: exam.startedAt,
+    active: exam.active,
+  };
+}
+
+function localTestAnswers(student) {
+  const studentName = student.name;
   if (!localAnswerAutofillEnabled || localTestStudentNames.size === 0 || !exam) return null;
   if (!localTestStudentNames.has(normalizeLocalTestName(studentName))) return null;
-  return exam.questions.map((question) => question.correctIndex);
+  const layout = student.examLayout || createExamLayout(student.id);
+  if (!layout) return null;
+  return layout.questionOrder.map((questionIndex) => {
+    const correctOptionIndex = exam.questions[questionIndex].correctIndex;
+    return layout.optionOrders[questionIndex].indexOf(correctOptionIndex);
+  });
 }
 
 function teacherState() {
@@ -326,16 +373,17 @@ app.post("/api/student/join", async (req, res) => {
     answers: [],
     submittedAt: null,
   };
+  student.examLayout = createExamLayout(id);
   try {
     await commitState(() => students.set(id, student));
   } catch (error) {
     return reportStorageError(res, error);
   }
   notifyTeacher();
-  const autoAnswers = localTestAnswers(student.name);
+  const autoAnswers = localTestAnswers(student);
   res.status(201).json({
     token,
-    exam: publicExam(),
+    exam: personalizedExam(student),
     ...(autoAnswers ? { autoAnswers } : {}),
   });
 });
@@ -347,9 +395,9 @@ app.get("/api/student/exam", studentAuth, (req, res) => {
   if (!exam.active && req.student.status === "taking") {
     return res.status(410).json({ error: "Учитель закрыл тест." });
   }
-  const autoAnswers = localTestAnswers(req.student.name);
+  const autoAnswers = localTestAnswers(req.student);
   res.json({
-    exam: publicExam(),
+    exam: personalizedExam(req.student),
     status: req.student.status,
     score: req.student.score,
     reason: req.student.reason,
@@ -363,12 +411,28 @@ app.post("/api/student/submit", studentAuth, async (req, res) => {
     return res.status(409).json({ error: "Этот тест уже закрыт или отправлен." });
   }
   const answers = req.body?.answers;
-  if (!Array.isArray(answers) || answers.length !== exam.questions.length ||
-      answers.some((answer, index) => !Number.isInteger(answer) || answer < 0 || answer >= exam.questions[index].options.length)) {
+  const layout = student.examLayout;
+  const personalizedQuestionCount = layout ? layout.questionOrder.length : exam.questions.length;
+  if (!Array.isArray(answers) || answers.length !== personalizedQuestionCount ||
+      answers.some((answer, displayIndex) => {
+        if (!Number.isInteger(answer) || answer < 0) return true;
+        if (!layout) return answer >= exam.questions[displayIndex].options.length;
+        const questionIndex = layout.questionOrder[displayIndex];
+        return answer >= exam.questions[questionIndex].options.length;
+      })) {
     return res.status(400).json({ error: "Ответьте на все вопросы перед отправкой." });
   }
+  const originalAnswers = layout
+    ? answers.map((displayOptionIndex, displayQuestionIndex) => {
+        const questionIndex = layout.questionOrder[displayQuestionIndex];
+        return layout.optionOrders[questionIndex][displayOptionIndex];
+      })
+    : answers;
   const score = Math.round(
-    (answers.filter((answer, index) => answer === exam.questions[index].correctIndex).length / exam.questions.length) * 100,
+    (originalAnswers.filter((answer, displayIndex) => {
+      const questionIndex = layout ? layout.questionOrder[displayIndex] : displayIndex;
+      return answer === exam.questions[questionIndex].correctIndex;
+    }).length / exam.questions.length) * 100,
   );
   try {
     await commitState(() => {
