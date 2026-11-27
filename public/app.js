@@ -7,7 +7,6 @@ const studentWarningReportedKey = "classroom.studentWarningReported";
 const longInterruptionWarningMs = 60_000;
 let teacherSocket;
 let examCodeTimer;
-let countdownTimer;
 let questions = [];
 let studentSubmitted = false;
 let showStudentsByGroup = false;
@@ -168,7 +167,6 @@ function renderTeacherDashboard() {
 
 function renderTeacherState(state) {
   clearTimeout(examCodeTimer);
-  clearInterval(countdownTimer);
   const content = document.querySelector("#teacher-content");
   if (!content) return;
   if (!state.exam) {
@@ -193,7 +191,7 @@ function renderTeacherState(state) {
             <div class="form-actions"><button class="button">Создать и открыть тест</button></div>
           </form>
         </section>
-        <section class="card"><h2>Подключение класса</h2><p>После запуска появится QR-код, действительный 10 секунд. Уже подключившиеся ученики продолжат тест.</p></section>
+        <section class="card"><h2>Подключение класса</h2><p>После запуска появится QR-код. Он будет обновляться автоматически, а уже подключившиеся ученики продолжат тест без ограничения по времени.</p></section>
       </div>`;
     document.querySelector("#add-question").onclick = addQuestion;
     document.querySelector("#import-questions").onclick = importQuestions;
@@ -229,7 +227,7 @@ function renderTeacherState(state) {
         ${exam.active ? `
           <div class="qr-layout">
             <img class="qr-image" id="qr" alt="Актуальный QR-код для входа">
-            <div><div class="countdown" id="countdown">10</div><div class="muted">секунд до обновления кода</div><p>Код с экрана телефона ученика должен быть отсканирован до его обновления.</p></div>
+            <div><p>QR-код обновляется автоматически каждые 10 секунд. После входа ученик может спокойно проходить тест: обновление кода на него не влияет.</p></div>
           </div>
           <div class="form-actions"><button class="button danger" id="stop-exam">Завершить тест</button></div>
         ` : '<div class="notice">Доступ для новых учеников закрыт. Создание следующего теста заменит этот тест и его результаты.</div><div class="form-actions"><button class="button" id="new-exam">Создать новый тест</button></div>'}
@@ -303,14 +301,6 @@ async function loadTeacherCode() {
     if (!image) return;
     image.src = result.dataUrl;
     clearTimeout(examCodeTimer);
-    clearInterval(countdownTimer);
-    const updateCountdown = () => {
-      const remaining = Math.max(0, result.expiresAt - Date.now());
-      const display = document.querySelector("#countdown");
-      if (display) display.textContent = (remaining / 1000).toFixed(1);
-    };
-    updateCountdown();
-    countdownTimer = setInterval(updateCountdown, 100);
     examCodeTimer = setTimeout(loadTeacherCode, Math.max(50, result.expiresAt - Date.now() + 40));
   } catch (error) {
     const content = document.querySelector("#teacher-content");

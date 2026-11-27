@@ -67,7 +67,6 @@ textarea { min-height: 105px; resize: vertical; }
 .inline-fields { display: grid; grid-template-columns: 1fr 170px; gap: 12px; }
 .qr-layout { display: grid; grid-template-columns: 180px 1fr; gap: 18px; align-items: center; }
 .qr-image { display: block; width: 180px; height: 180px; object-fit: contain; border: 1px solid #edf0f5; border-radius: 12px; }
-.countdown { font-size: 30px; font-weight: 800; color: #635bff; letter-spacing: -1px; }
 .student-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 14px 0; border-top: 1px solid #edf0f5; }
 .student-row:first-of-type { margin-top: 14px; }
 .student-name { font-weight: 750; }
