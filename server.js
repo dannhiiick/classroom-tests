@@ -30,6 +30,7 @@ const localTestStudentNames = new Set(
     .filter(Boolean),
 );
 const CODE_PERIOD_MS = 10_000;
+const CODE_VALIDITY_MS = 2 * 60_000;
 const pool = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL })
   : null;
@@ -148,6 +149,17 @@ function getCode(examId, time = Date.now()) {
     .update(`${examId}:${window}`)
     .digest("base64url")
     .slice(0, 20);
+}
+
+function isValidJoinCode(examId, code, time = Date.now()) {
+  const currentWindow = Math.floor(time / CODE_PERIOD_MS);
+  const validWindows = Math.ceil(CODE_VALIDITY_MS / CODE_PERIOD_MS) + 1;
+  let valid = false;
+  for (let offset = 0; offset < validWindows; offset += 1) {
+    const expected = getCode(examId, (currentWindow - offset) * CODE_PERIOD_MS);
+    valid = safeEqual(code, expected) || valid;
+  }
+  return valid;
 }
 
 function publicExam() {
@@ -348,7 +360,7 @@ app.post("/api/student/join", async (req, res) => {
   if (!exam || !exam.active) {
     return res.status(410).json({ error: "Сейчас нет открытого теста." });
   }
-  if (!safeEqual(code, getCode(exam.id))) {
+  if (!isValidJoinCode(exam.id, code)) {
     return res.status(410).json({ error: "QR-код устарел. Отсканируйте новый код у учителя." });
   }
   if (!name || name.length > 80) {

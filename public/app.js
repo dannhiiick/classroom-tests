@@ -103,7 +103,7 @@ function renderStudentJoin(code = "") {
         <label for="student-group">Группа</label><input id="student-group" name="group" maxlength="40" placeholder="Например: ИТиЗД 25/23">
         ${code
           ? '<input id="join-code" name="code" type="hidden" value="' + escapeHtml(code) + '" required>'
-          : '<label for="join-code">Код из QR-ссылки</label><input id="join-code" name="code" required><div class="notice">QR-код обновляется каждые 10 секунд. Если ссылка устарела, отсканируйте новый код.</div>'}
+          : '<label for="join-code">Код из QR-ссылки</label><input id="join-code" name="code" required><div class="notice">QR-код обновляется каждые 10 секунд. После сканирования есть 2 минуты, чтобы заполнить данные и войти.</div>'}
         <div class="form-actions"><button class="button">Начать тест</button><button type="button" class="button secondary" id="back">Назад</button></div>
       </form>
     </section>`;
@@ -227,7 +227,7 @@ function renderTeacherState(state) {
         ${exam.active ? `
           <div class="qr-layout">
             <img class="qr-image" id="qr" alt="Актуальный QR-код для входа">
-            <div><p>QR-код обновляется автоматически каждые 10 секунд. После входа ученик может спокойно проходить тест: обновление кода на него не влияет.</p></div>
+            <div><p>QR-код обновляется автоматически каждые 10 секунд. Ссылка остаётся действительной 2 минуты, чтобы ученик успел заполнить форму; после входа тест проходит без ограничения по времени.</p></div>
           </div>
           <div class="form-actions"><button class="button danger" id="stop-exam">Завершить тест</button></div>
         ` : '<div class="notice">Доступ для новых учеников закрыт. Создание следующего теста заменит этот тест и его результаты.</div><div class="form-actions"><button class="button" id="new-exam">Создать новый тест</button></div>'}
