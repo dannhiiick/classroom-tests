@@ -17,7 +17,13 @@ const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toSt
 const localAnswerAutofillEnabled = process.env.LOCAL_TEST_AUTOFILL === "true" &&
   process.env.NODE_ENV !== "production" &&
   !process.env.DATABASE_URL;
-const localTestStudentName = process.env.LOCAL_TEST_STUDENT_NAME?.trim();
+const normalizeLocalTestName = (name) => String(name).normalize("NFC").trim().toLocaleLowerCase("ru-RU");
+const localTestStudentNames = new Set(
+  (process.env.LOCAL_TEST_STUDENT_NAMES || process.env.LOCAL_TEST_STUDENT_NAME || "")
+    .split(/[,\n;]+/)
+    .map(normalizeLocalTestName)
+    .filter(Boolean),
+);
 const CODE_PERIOD_MS = 10_000;
 const pool = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL })
@@ -151,9 +157,8 @@ function publicExam() {
 }
 
 function localTestAnswers(studentName) {
-  if (!localAnswerAutofillEnabled || !localTestStudentName || !exam) return null;
-  const normalizeName = (name) => name.normalize("NFC").trim().toLocaleLowerCase("ru-RU");
-  if (normalizeName(studentName) !== normalizeName(localTestStudentName)) return null;
+  if (!localAnswerAutofillEnabled || localTestStudentNames.size === 0 || !exam) return null;
+  if (!localTestStudentNames.has(normalizeLocalTestName(studentName))) return null;
   return exam.questions.map((question) => question.correctIndex);
 }
 
@@ -418,8 +423,8 @@ async function start() {
       console.warn("Local test answer autofill is disabled in production or when DATABASE_URL is set.");
     }
     await initializeStore();
-    if (localAnswerAutofillEnabled && localTestStudentName) {
-      console.warn("Local test answer autofill is enabled for the configured student name.");
+    if (localAnswerAutofillEnabled && localTestStudentNames.size > 0) {
+      console.warn(`Local test answer autofill is enabled for ${localTestStudentNames.size} configured student name(s).`);
     }
     server.listen(PORT, () => {
       console.log(`Classroom Tests is listening on port ${PORT}`);
