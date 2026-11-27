@@ -14,6 +14,10 @@ const io = new Server(server);
 const PORT = Number(process.env.PORT) || 3000;
 const TEACHER_PIN = process.env.TEACHER_PIN || "123456";
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
+const localAnswerAutofillEnabled = process.env.LOCAL_TEST_AUTOFILL === "true" &&
+  process.env.NODE_ENV !== "production" &&
+  !process.env.DATABASE_URL;
+const localTestStudentName = process.env.LOCAL_TEST_STUDENT_NAME?.trim();
 const CODE_PERIOD_MS = 10_000;
 const pool = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL })
@@ -144,6 +148,13 @@ function publicExam() {
     startedAt: exam.startedAt,
     active: exam.active,
   };
+}
+
+function localTestAnswers(studentName) {
+  if (!localAnswerAutofillEnabled || !localTestStudentName || !exam) return null;
+  const normalizeName = (name) => name.normalize("NFC").trim().toLocaleLowerCase("ru-RU");
+  if (normalizeName(studentName) !== normalizeName(localTestStudentName)) return null;
+  return exam.questions.map((question) => question.correctIndex);
 }
 
 function teacherState() {
@@ -293,7 +304,12 @@ app.post("/api/student/join", async (req, res) => {
     return reportStorageError(res, error);
   }
   notifyTeacher();
-  res.status(201).json({ token, exam: publicExam() });
+  const autoAnswers = localTestAnswers(student.name);
+  res.status(201).json({
+    token,
+    exam: publicExam(),
+    ...(autoAnswers ? { autoAnswers } : {}),
+  });
 });
 
 app.get("/api/student/exam", studentAuth, (req, res) => {
@@ -303,11 +319,13 @@ app.get("/api/student/exam", studentAuth, (req, res) => {
   if (!exam.active && req.student.status === "taking") {
     return res.status(410).json({ error: "Учитель закрыл тест." });
   }
+  const autoAnswers = localTestAnswers(req.student.name);
   res.json({
     exam: publicExam(),
     status: req.student.status,
     score: req.student.score,
     reason: req.student.reason,
+    ...(autoAnswers ? { autoAnswers } : {}),
   });
 });
 
@@ -396,7 +414,13 @@ app.get("*", (_req, res) => {
 
 async function start() {
   try {
+    if (process.env.LOCAL_TEST_AUTOFILL === "true" && !localAnswerAutofillEnabled) {
+      console.warn("Local test answer autofill is disabled in production or when DATABASE_URL is set.");
+    }
     await initializeStore();
+    if (localAnswerAutofillEnabled && localTestStudentName) {
+      console.warn("Local test answer autofill is enabled for the configured student name.");
+    }
     server.listen(PORT, () => {
       console.log(`Classroom Tests is listening on port ${PORT}`);
     });

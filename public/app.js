@@ -116,7 +116,7 @@ function renderStudentJoin(code = "") {
       });
       localStorage.setItem(studentTokenKey, result.token);
       history.replaceState(null, "", "/");
-      renderStudentTest(result.exam);
+      renderStudentTest(result.exam, result.autoAnswers);
     } catch (error) {
       showError(form, error.message);
     }
@@ -301,19 +301,20 @@ function renderStudentList(students) {
   }).join("");
 }
 
-async function renderStudentTest(exam) {
+async function renderStudentTest(exam, autoAnswers = null) {
   studentSubmitted = false;
   const token = localStorage.getItem(studentTokenKey);
+  const hasAutoAnswers = Array.isArray(autoAnswers) && autoAnswers.length === exam.questions.length;
   const questionMarkup = exam.questions.map((question, index) => `
     <section class="test-question"><h3>${index + 1}. ${escapeHtml(question.prompt)}</h3>
       ${question.options.map((option, optionIndex) => `
-        <label class="option"><input type="radio" name="question-${index}" value="${optionIndex}" required>
+        <label class="option"><input type="radio" name="question-${index}" value="${optionIndex}"${autoAnswers?.[index] === optionIndex ? " checked" : ""} required>
           <span>${escapeHtml(option)}</span></label>`).join("")}
     </section>`).join("");
   app.innerHTML = `
     <section class="narrow">
       <div class="eyebrow">Тест ученика</div><h1>${escapeHtml(exam.title)}</h1>
-      <form class="card" id="student-test">${questionMarkup}
+      <form class="card" id="student-test">${hasAutoAnswers ? '<div class="notice">Локальный тестовый режим: правильные ответы автоматически выбраны для проверки.</div>' : ""}${questionMarkup}
         <div class="notice">Переключение вкладки менее чем на минуту может аннулировать попытку. Потеря интернет-соединения или отсутствие страницы более минуты сами по себе не обнуляют результат; после восстановления появится предупреждение.</div>
         <div class="notice" id="connection-notice" hidden></div>
         <div class="form-actions"><button class="button">Отправить ответы</button></div>
@@ -463,7 +464,7 @@ async function resumeStudent() {
       localStorage.removeItem(studentTokenKey);
       return false;
     }
-    renderStudentTest(result.exam);
+    renderStudentTest(result.exam, result.autoAnswers);
     return true;
   } catch (error) {
     if (!navigator.onLine || !error.status || error.status >= 500) {
