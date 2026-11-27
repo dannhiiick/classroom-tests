@@ -20,7 +20,9 @@ const normalizeLocalTestName = (name) => String(name)
   .trim()
   .replace(/\s+ИТиЗД\s*25\/23\s*$/iu, "")
   .replace(/\s+/g, " ")
-  .toLocaleLowerCase("ru-RU");
+  .toLocaleLowerCase("ru-RU")
+  .replace(/ұ/g, "у")
+  .replace(/ү/g, "у");
 const localTestStudentNames = new Set(
   (process.env.LOCAL_TEST_STUDENT_NAMES || process.env.LOCAL_TEST_STUDENT_NAME || "")
     .split(/[,\n;]+/)
@@ -257,6 +259,19 @@ app.post("/api/teacher/exam/stop", teacherAuth, async (_req, res) => {
   }
   try {
     await commitState(() => { exam.active = false; });
+  } catch (error) {
+    return reportStorageError(res, error);
+  }
+  notifyTeacher();
+  res.json({ ok: true });
+});
+
+app.post("/api/teacher/exam/reset", teacherAuth, async (_req, res) => {
+  try {
+    await commitState(() => {
+      exam = null;
+      students.clear();
+    });
   } catch (error) {
     return reportStorageError(res, error);
   }
