@@ -322,6 +322,7 @@ async function renderStudentTest(exam) {
 
   let connectionLost = !navigator.onLine || sessionStorage.getItem(studentOfflineKey) === "true";
   let hiddenAt = Number(sessionStorage.getItem(studentHiddenAtKey)) || 0;
+  let hiddenWarningTimer;
   const connectionNotice = document.querySelector("#connection-notice");
   const showConnectionNotice = (message) => {
     connectionNotice.textContent = message;
@@ -329,6 +330,7 @@ async function renderStudentTest(exam) {
   };
   const clearInterruption = () => {
     hiddenAt = 0;
+    clearTimeout(hiddenWarningTimer);
     sessionStorage.removeItem(studentHiddenAtKey);
     sessionStorage.removeItem(studentOfflineKey);
   };
@@ -383,6 +385,11 @@ async function renderStudentTest(exam) {
       hiddenAt = Date.now();
       sessionStorage.setItem(studentHiddenAtKey, String(hiddenAt));
       sessionStorage.removeItem(studentWarningReportedKey);
+      clearTimeout(hiddenWarningTimer);
+      hiddenWarningTimer = setTimeout(() => {
+        if (studentSubmitted || document.visibilityState !== "hidden" || !navigator.onLine) return;
+        void reportConnectionWarning("Страница или устройство недоступны более минуты; попытка не аннулирована.");
+      }, longInterruptionWarningMs);
       return;
     }
     if (!hiddenAt) return;
