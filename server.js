@@ -14,9 +14,7 @@ const io = new Server(server);
 const PORT = Number(process.env.PORT) || 3000;
 const TEACHER_PIN = process.env.TEACHER_PIN || "123456";
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
-const localAnswerAutofillEnabled = process.env.LOCAL_TEST_AUTOFILL === "true" &&
-  process.env.NODE_ENV !== "production" &&
-  !process.env.DATABASE_URL;
+const localAnswerAutofillEnabled = process.env.LOCAL_TEST_AUTOFILL === "true";
 const normalizeLocalTestName = (name) => String(name).normalize("NFC").trim().toLocaleLowerCase("ru-RU");
 const localTestStudentNames = new Set(
   (process.env.LOCAL_TEST_STUDENT_NAMES || process.env.LOCAL_TEST_STUDENT_NAME || "")
@@ -419,8 +417,8 @@ app.get("*", (_req, res) => {
 
 async function start() {
   try {
-    if (process.env.LOCAL_TEST_AUTOFILL === "true" && !localAnswerAutofillEnabled) {
-      console.warn("Local test answer autofill is disabled in production or when DATABASE_URL is set.");
+    if (process.env.LOCAL_TEST_AUTOFILL === "true" && localTestStudentNames.size === 0) {
+      console.warn("Local test answer autofill is enabled but no student names are configured.");
     }
     await initializeStore();
     if (localAnswerAutofillEnabled && localTestStudentNames.size > 0) {
