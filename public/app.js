@@ -10,6 +10,7 @@ let examCodeTimer;
 let countdownTimer;
 let questions = [];
 let studentSubmitted = false;
+let showStudentsByGroup = false;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -100,6 +101,7 @@ function renderStudentJoin(code = "") {
       <div class="eyebrow">Вход ученика</div><h1>Присоединиться к тесту</h1>
       <form class="card" id="student-join">
         <label for="student-name">Ваше имя</label><input id="student-name" name="name" autocomplete="name" maxlength="80" required>
+        <label for="student-group">Группа</label><input id="student-group" name="group" maxlength="40" placeholder="Например: ИТиЗД 25/23">
         <label for="join-code">Код из QR-ссылки</label><input id="join-code" name="code" value="${escapeHtml(code)}" required>
         <div class="notice">QR-код обновляется каждые 10 секунд. Если ссылка устарела, отсканируйте новый код.</div>
         <div class="form-actions"><button class="button">Начать тест</button><button type="button" class="button secondary" id="back">Назад</button></div>
@@ -112,7 +114,7 @@ function renderStudentJoin(code = "") {
     try {
       const result = await request("/api/student/join", {
         method: "POST",
-        body: JSON.stringify({ name: form.elements.name.value, code: form.elements.code.value }),
+        body: JSON.stringify({ name: form.elements.name.value, group: form.elements.group.value, code: form.elements.code.value }),
       });
       localStorage.setItem(studentTokenKey, result.token);
       history.replaceState(null, "", "/");
@@ -175,6 +177,12 @@ function renderTeacherState(state) {
           <h2>Создать тест</h2><p>Добавьте вопросы с вариантами ответа. Результат рассчитывается автоматически в процентах.</p>
           <form id="create-exam">
             <label for="exam-title">Название теста</label><input id="exam-title" maxlength="120" required>
+            <div class="question-form import-form">
+              <label for="exam-import">Вставить вопросы одним блоком</label>
+              <textarea id="exam-import" class="import-textarea" placeholder="<question> Текст вопроса&#10;<variant>Правильный вариант&#10;<variant>Второй вариант&#10;&#10;<question> Следующий вопрос&#10;<variant>Правильный вариант&#10;<variant>Второй вариант"></textarea>
+              <div class="notice">Первый вариант после каждого вопроса считается правильным.</div>
+              <div class="form-actions"><button class="button secondary" type="button" id="import-questions">Импортировать вопросы</button></div>
+            </div>
             <div class="question-form">
               <label for="question-prompt">Вопрос</label><input id="question-prompt" maxlength="500">
               <label for="question-options">Варианты ответа (каждый с новой строки)</label><textarea id="question-options" placeholder="Первый вариант&#10;Второй вариант"></textarea>
@@ -187,6 +195,7 @@ function renderTeacherState(state) {
         <section class="card"><h2>Подключение класса</h2><p>После запуска появится QR-код, действительный 10 секунд. Уже подключившиеся ученики продолжат тест.</p></section>
       </div>`;
     document.querySelector("#add-question").onclick = addQuestion;
+    document.querySelector("#import-questions").onclick = importQuestions;
     document.querySelector("#question-list").onclick = (event) => {
       const button = event.target.closest(".remove-question");
       if (!button) return;
@@ -225,8 +234,13 @@ function renderTeacherState(state) {
         ` : '<div class="notice">Доступ для новых учеников закрыт. Создание следующего теста заменит этот тест и его результаты.</div><div class="form-actions"><button class="button" id="new-exam">Создать новый тест</button></div>'}
         <div class="muted">${exam.questions.length} вопросов</div>
       </section>
-      <section class="card"><h2>Ученики <span id="student-count">(${state.students.length})</span></h2><div id="students-list">${renderStudentList(state.students)}</div></section>
+      <section class="card"><div class="toolbar"><h2>Ученики <span id="student-count">(${state.students.length})</span></h2><button type="button" class="button secondary" id="toggle-groups">${showStudentsByGroup ? "Показать всех" : "По группам"}</button></div><div id="students-list">${renderStudentList(state.students, showStudentsByGroup)}</div></section>
     </div>`;
+  document.querySelector("#toggle-groups").onclick = () => {
+    showStudentsByGroup = !showStudentsByGroup;
+    document.querySelector("#toggle-groups").textContent = showStudentsByGroup ? "Показать всех" : "По группам";
+    document.querySelector("#students-list").innerHTML = renderStudentList(state.students, showStudentsByGroup);
+  };
   if (exam.active) {
     loadTeacherCode();
     document.querySelector("#stop-exam").onclick = async () => {
@@ -258,6 +272,26 @@ function addQuestion() {
   document.querySelector("#question-list").innerHTML = renderQuestionEditor();
 }
 
+function importQuestions() {
+  const text = document.querySelector("#exam-import").value;
+  const blocks = text.split(/<question>\s*/i).slice(1);
+  const imported = [];
+  for (const block of blocks) {
+    const parts = block.split(/<variant>\s*/i);
+    const prompt = parts.shift()?.trim();
+    const options = parts.map((option) => option.trim()).filter(Boolean).slice(0, 8);
+    if (!prompt || prompt.length > 500 || options.length < 2 || options.length > 8 ||
+        options.some((option) => option.length > 200)) continue;
+    imported.push({ prompt, options, correctIndex: 0 });
+  }
+  const form = document.querySelector("#create-exam");
+  if (!imported.length) return showError(form, "Не удалось найти вопросы. Используйте теги <question> и <variant>.");
+  questions.push(...imported);
+  document.querySelector("#exam-import").value = "";
+  document.querySelector("#question-list").innerHTML = renderQuestionEditor();
+  showError(form, `Импортировано вопросов: ${imported.length}. Первый вариант каждого вопроса считается правильным.`);
+}
+
 async function loadTeacherCode() {
   const token = localStorage.getItem(teacherTokenKey);
   try {
@@ -283,9 +317,9 @@ async function loadTeacherCode() {
   }
 }
 
-function renderStudentList(students) {
+function renderStudentList(students, byGroup = false) {
   if (!students.length) return '<div class="empty">Пока никто не подключился.</div>';
-  return students.map((student) => {
+  const renderRow = (student) => {
     const status = student.status === "taking"
       ? ["Выполняет", ""]
       : student.status === "submitted"
@@ -296,9 +330,19 @@ function renderStudentList(students) {
       .map(escapeHtml)
       .join(" · ");
     return `<div class="student-row"><div><div class="student-name">${escapeHtml(student.name)}</div>
-      <div class="student-meta">${meta}</div></div>
+      ${student.group ? `<div class="student-meta">Группа: ${escapeHtml(student.group)}${meta ? ` · ${meta}` : ""}</div>` : meta ? `<div class="student-meta">${meta}</div>` : ""}</div>
       <span class="badge ${status[1]}">${status[0]}</span></div>`;
-  }).join("");
+  };
+  if (!byGroup) return students.map(renderRow).join("");
+  const groups = new Map();
+  for (const student of students) {
+    const group = student.group?.trim() || "Без группы";
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(student);
+  }
+  return [...groups.entries()].map(([group, groupStudents]) =>
+    `<section class="student-group"><h3>${escapeHtml(group)} <span class="muted">(${groupStudents.length})</span></h3>${groupStudents.map(renderRow).join("")}</section>`
+  ).join("");
 }
 
 async function renderStudentTest(exam, autoAnswers = null) {

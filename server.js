@@ -15,7 +15,12 @@ const PORT = Number(process.env.PORT) || 3000;
 const TEACHER_PIN = process.env.TEACHER_PIN || "123456";
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 const localAnswerAutofillEnabled = process.env.LOCAL_TEST_AUTOFILL === "true";
-const normalizeLocalTestName = (name) => String(name).normalize("NFC").trim().toLocaleLowerCase("ru-RU");
+const normalizeLocalTestName = (name) => String(name)
+  .normalize("NFC")
+  .trim()
+  .replace(/\s+ИТиЗД\s*25\/23\s*$/iu, "")
+  .replace(/\s+/g, " ")
+  .toLocaleLowerCase("ru-RU");
 const localTestStudentNames = new Set(
   (process.env.LOCAL_TEST_STUDENT_NAMES || process.env.LOCAL_TEST_STUDENT_NAME || "")
     .split(/[,\n;]+/)
@@ -163,8 +168,8 @@ function localTestAnswers(studentName) {
 function teacherState() {
   return {
     exam: publicExam(),
-    students: [...students.values()].map(({ id, name, status, score, reason, warning, submittedAt }) => ({
-      id, name, status, score, reason, warning, submittedAt,
+    students: [...students.values()].map(({ id, name, group, status, score, reason, warning, submittedAt }) => ({
+      id, name, group, status, score, reason, warning, submittedAt,
     })),
   };
 }
@@ -276,6 +281,7 @@ app.get("/api/teacher/code", teacherAuth, async (req, res) => {
 
 app.post("/api/student/join", async (req, res) => {
   const name = String(req.body?.name || "").trim();
+  const group = String(req.body?.group || "").trim();
   const code = String(req.body?.code || "");
   if (!exam || !exam.active) {
     return res.status(410).json({ error: "Сейчас нет открытого теста." });
@@ -286,12 +292,16 @@ app.post("/api/student/join", async (req, res) => {
   if (!name || name.length > 80) {
     return res.status(400).json({ error: "Укажите имя (до 80 символов)." });
   }
+  if (group.length > 40) {
+    return res.status(400).json({ error: "Название группы не должно превышать 40 символов." });
+  }
 
   const id = crypto.randomUUID();
   const token = crypto.randomBytes(32).toString("base64url");
   const student = {
     id,
     name,
+    group,
     tokenHash: hashToken(token),
     examId: exam.id,
     status: "taking",
