@@ -19,7 +19,7 @@ npm start
 
 ```powershell
 $env:LOCAL_TEST_AUTOFILL="true"
-$env:LOCAL_TEST_STUDENT_NAMES="Данияр Канатов ИТиЗД 25/23, Ким Константин ИТиЗД 25/23, Наурузов Дияс ИТиЗД 25/23"
+$env:LOCAL_TEST_STUDENT_NAMES="Данияр Канатов, Ким Константин, Наурузов Дияс"
 npm start
 ```
 
