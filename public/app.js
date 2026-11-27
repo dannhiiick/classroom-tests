@@ -214,7 +214,7 @@ function renderTeacherState(state) {
             <div><div class="countdown" id="countdown">10</div><div class="muted">секунд до обновления кода</div><p>Код с экрана телефона ученика должен быть отсканирован до его обновления.</p></div>
           </div>
           <div class="form-actions"><button class="button danger" id="stop-exam">Завершить тест</button></div>
-        ` : '<div class="notice">Доступ для новых учеников закрыт.</div>'}
+        ` : '<div class="notice">Доступ для новых учеников закрыт. Создание следующего теста заменит этот тест и его результаты.</div><div class="form-actions"><button class="button" id="new-exam">Создать новый тест</button></div>'}
         <div class="muted">${exam.questions.length} вопросов</div>
       </section>
       <section class="card"><h2>Ученики <span id="student-count">(${state.students.length})</span></h2><div id="students-list">${renderStudentList(state.students)}</div></section>
@@ -231,6 +231,8 @@ function renderTeacherState(state) {
         showError(content, error.message);
       }
     };
+  } else {
+    document.querySelector("#new-exam").onclick = () => renderTeacherState({ exam: null, students: [] });
   }
 }
 
