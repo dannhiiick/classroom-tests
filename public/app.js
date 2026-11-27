@@ -1,6 +1,10 @@
 const app = document.querySelector("#app");
 const teacherTokenKey = "classroom.teacherToken";
 const studentTokenKey = "classroom.studentToken";
+const studentHiddenAtKey = "classroom.studentHiddenAt";
+const studentOfflineKey = "classroom.studentOffline";
+const studentWarningReportedKey = "classroom.studentWarningReported";
+const longInterruptionWarningMs = 60_000;
 let teacherSocket;
 let examCodeTimer;
 let countdownTimer;
@@ -22,7 +26,11 @@ async function request(url, options = {}) {
     },
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "Не удалось выполнить запрос.");
+  if (!response.ok) {
+    const error = new Error(result.error || "Не удалось выполнить запрос.");
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
@@ -283,8 +291,12 @@ function renderStudentList(students) {
       : student.status === "submitted"
         ? [`Завершил · ${student.score}%`, "good"]
         : ["Тест аннулирован · 0 баллов", "bad"];
+    const meta = [student.reason, student.warning && `Предупреждение: ${student.warning}`]
+      .filter(Boolean)
+      .map(escapeHtml)
+      .join(" · ");
     return `<div class="student-row"><div><div class="student-name">${escapeHtml(student.name)}</div>
-      <div class="student-meta">${student.reason ? escapeHtml(student.reason) : ""}</div></div>
+      <div class="student-meta">${meta}</div></div>
       <span class="badge ${status[1]}">${status[0]}</span></div>`;
   }).join("");
 }
@@ -302,15 +314,44 @@ async function renderStudentTest(exam) {
     <section class="narrow">
       <div class="eyebrow">Тест ученика</div><h1>${escapeHtml(exam.title)}</h1>
       <form class="card" id="student-test">${questionMarkup}
-        <div class="notice">Не переключайте вкладку и не сворачивайте страницу: это аннулирует попытку и установит результат 0 баллов.</div>
+        <div class="notice">Переключение вкладки менее чем на минуту может аннулировать попытку. Потеря интернет-соединения или отсутствие страницы более минуты сами по себе не обнуляют результат; после восстановления появится предупреждение.</div>
+        <div class="notice" id="connection-notice" hidden></div>
         <div class="form-actions"><button class="button">Отправить ответы</button></div>
       </form>
     </section>`;
 
+  let connectionLost = !navigator.onLine || sessionStorage.getItem(studentOfflineKey) === "true";
+  let hiddenAt = Number(sessionStorage.getItem(studentHiddenAtKey)) || 0;
+  const connectionNotice = document.querySelector("#connection-notice");
+  const showConnectionNotice = (message) => {
+    connectionNotice.textContent = message;
+    connectionNotice.hidden = false;
+  };
+  const clearInterruption = () => {
+    hiddenAt = 0;
+    sessionStorage.removeItem(studentHiddenAtKey);
+    sessionStorage.removeItem(studentOfflineKey);
+  };
+  const reportConnectionWarning = async (warning) => {
+    if (sessionStorage.getItem(studentWarningReportedKey) === "true") return;
+    sessionStorage.setItem(studentWarningReportedKey, "true");
+    try {
+      await request("/api/student/warning", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ warning }),
+      });
+    } catch (error) {
+      sessionStorage.removeItem(studentWarningReportedKey);
+      showConnectionNotice(`Связь восстановлена, но предупреждение учителю не отправлено: ${error.message}`);
+    }
+  };
   const submitViolation = (reason) => {
     if (studentSubmitted) return;
     studentSubmitted = true;
     localStorage.removeItem(studentTokenKey);
+    clearInterruption();
+    sessionStorage.removeItem(studentWarningReportedKey);
     const body = JSON.stringify({ reason });
     fetch("/api/student/violation", {
       method: "POST",
@@ -321,17 +362,59 @@ async function renderStudentTest(exam) {
     app.innerHTML = `<section class="narrow card"><div class="eyebrow">Попытка аннулирована</div>
       <h1>Результат — 0 баллов</h1><p>${escapeHtml(reason)}. Учитель получил уведомление.</p></section>`;
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("offline", onOffline);
+    window.removeEventListener("online", onOnline);
+  };
+  const onOffline = () => {
+    connectionLost = true;
+    sessionStorage.setItem(studentOfflineKey, "true");
+    sessionStorage.removeItem(studentWarningReportedKey);
+    showConnectionNotice("Интернет-соединение потеряно. Попытка не аннулируется автоматически. Не закрывайте и не обновляйте страницу; после восстановления связи появится предупреждение.");
+  };
+  const onOnline = () => {
+    if (!connectionLost && sessionStorage.getItem(studentOfflineKey) !== "true") return;
+    connectionLost = false;
+    showConnectionNotice("Соединение восстановлено. Продолжайте тест; потеря связи не обнулила результат.");
+    void reportConnectionWarning("У ученика временно пропало интернет-соединение; связь восстановилась.");
+    if (!document.hidden && !hiddenAt) sessionStorage.removeItem(studentOfflineKey);
   };
   const onVisibilityChange = () => {
-    if (document.visibilityState === "hidden") submitViolation("Ученик свернул страницу или переключил вкладку");
+    if (document.visibilityState === "hidden") {
+      hiddenAt = Date.now();
+      sessionStorage.setItem(studentHiddenAtKey, String(hiddenAt));
+      sessionStorage.removeItem(studentWarningReportedKey);
+      return;
+    }
+    if (!hiddenAt) return;
+
+    const interruptionDuration = Date.now() - hiddenAt;
+    const connectionWasLost = connectionLost || sessionStorage.getItem(studentOfflineKey) === "true" || !navigator.onLine;
+    clearInterruption();
+    if (connectionWasLost || interruptionDuration >= longInterruptionWarningMs) {
+      const warning = connectionWasLost
+        ? "У ученика временно пропало интернет-соединение; попытка продолжена после восстановления связи."
+        : "Устройство или страница были недоступны более минуты; попытка продолжена без обнуления.";
+      showConnectionNotice(warning);
+      void reportConnectionWarning(warning);
+      connectionLost = false;
+      return;
+    }
+    submitViolation("Ученик свернул страницу или переключил вкладку");
   };
   document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("offline", onOffline);
+  window.addEventListener("online", onOnline);
+  if (!navigator.onLine) onOffline();
+  else if (connectionLost) onOnline();
+  if (document.visibilityState === "visible" && hiddenAt) onVisibilityChange();
 
   document.querySelector("#student-test").onsubmit = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     studentSubmitted = true;
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("offline", onOffline);
+    window.removeEventListener("online", onOnline);
     const submitButton = form.querySelector("button[type=submit], button:not([type])");
     if (submitButton) submitButton.disabled = true;
     const answers = exam.questions.map((_question, index) => {
@@ -345,13 +428,18 @@ async function renderStudentTest(exam) {
         body: JSON.stringify({ answers }),
       });
       localStorage.removeItem(studentTokenKey);
+      clearInterruption();
+      sessionStorage.removeItem(studentWarningReportedKey);
       app.innerHTML = `<section class="narrow card"><div class="eyebrow">Тест завершён</div>
         <h1>Ответы отправлены</h1><div class="score">${result.score}%</div>
         <p>Результат передан учителю.</p></section>`;
     } catch (error) {
       studentSubmitted = false;
       document.addEventListener("visibilitychange", onVisibilityChange);
+      window.addEventListener("offline", onOffline);
+      window.addEventListener("online", onOnline);
       if (submitButton) submitButton.disabled = false;
+      if (!navigator.onLine) onOffline();
       showError(form, error.message);
     }
   };
@@ -370,7 +458,19 @@ async function resumeStudent() {
     }
     renderStudentTest(result.exam);
     return true;
-  } catch {
+  } catch (error) {
+    if (!navigator.onLine || !error.status || error.status >= 500) {
+      app.innerHTML = `<section class="narrow card"><div class="eyebrow">Соединение потеряно</div>
+        <h1>Тест пока недоступен</h1><div class="notice">Попытка не аннулирована. Подключитесь к интернету, затем нажмите «Повторить» или дождитесь автоматического восстановления.</div>
+        <div class="form-actions"><button class="button" id="retry-student-session">Повторить</button></div></section>`;
+      const resumeWhenOnline = async () => {
+        const resumed = await resumeStudent();
+        if (!resumed) renderHome();
+      };
+      document.querySelector("#retry-student-session").onclick = resumeWhenOnline;
+      window.addEventListener("online", resumeWhenOnline, { once: true });
+      return true;
+    }
     localStorage.removeItem(studentTokenKey);
     return false;
   }

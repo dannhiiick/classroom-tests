@@ -149,8 +149,8 @@ function publicExam() {
 function teacherState() {
   return {
     exam: publicExam(),
-    students: [...students.values()].map(({ id, name, status, score, reason, submittedAt }) => ({
-      id, name, status, score, reason, submittedAt,
+    students: [...students.values()].map(({ id, name, status, score, reason, warning, submittedAt }) => ({
+      id, name, status, score, reason, warning, submittedAt,
     })),
   };
 }
@@ -283,6 +283,7 @@ app.post("/api/student/join", async (req, res) => {
     status: "taking",
     score: null,
     reason: null,
+    warning: null,
     answers: [],
     submittedAt: null,
   };
@@ -350,6 +351,27 @@ app.post("/api/student/violation", studentAuth, async (req, res) => {
       student.reason = reason;
       student.answers = [];
       student.submittedAt = Date.now();
+    });
+  } catch (error) {
+    return reportStorageError(res, error);
+  }
+  notifyTeacher();
+  res.json({ ok: true });
+});
+
+app.post("/api/student/warning", studentAuth, async (req, res) => {
+  const student = req.student;
+  if (!exam || student.examId !== exam.id || student.status !== "taking") {
+    return res.json({ ok: true });
+  }
+  const warning = String(req.body?.warning || "").trim().slice(0, 160);
+  if (!warning) {
+    return res.status(400).json({ error: "Укажите причину предупреждения." });
+  }
+  try {
+    await commitState(() => {
+      student.warning = warning;
+      student.warningAt = Date.now();
     });
   } catch (error) {
     return reportStorageError(res, error);
