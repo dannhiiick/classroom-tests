@@ -35,6 +35,36 @@ async function request(url, options = {}) {
   return result;
 }
 
+async function downloadResults(button, examId, container) {
+  button.disabled = true;
+  try {
+    const response = await fetch(`/api/teacher/exams/${encodeURIComponent(examId)}/results.xlsx`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem(teacherTokenKey)}` },
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error || "Не удалось скачать результаты.");
+    }
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const encodedFilename = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+    const fallbackFilename = disposition.match(/filename="?([^";]+)"?/i)?.[1];
+    const filename = encodedFilename
+      ? decodeURIComponent(encodedFilename)
+      : fallbackFilename || "results.xlsx";
+    link.href = objectUrl;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  } catch (error) {
+    showError(container, error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function showError(container, message) {
   let box = container.querySelector(".error");
   if (!box) {
@@ -252,9 +282,12 @@ function renderTeacherState(state) {
           <div class="eyebrow">${exam.active ? "Тест открыт" : "Тест закрыт"}</div><h2>${escapeHtml(exam.title)}</h2>
           ${exam.active ? `
             <div class="qr-layout"><img class="qr-image" id="qr-${escapeHtml(exam.id)}" alt="QR-код для входа"><div><p>Отдельный QR-код теста. Ссылка обновляется каждые 10 секунд.</p></div></div>
-            <div class="form-actions"><button class="button danger stop-exam" data-exam-id="${escapeHtml(exam.id)}">Завершить тест</button></div>
           ` : '<div class="notice">Доступ для новых учеников закрыт. Результаты сохранены.</div>'}
           <div class="muted">${exam.questionCount} вопросов на ученика</div>
+          <div class="form-actions">
+            <button class="button secondary download-exam-results" data-exam-id="${escapeHtml(exam.id)}">Скачать Excel</button>
+            ${exam.active ? `<button class="button danger stop-exam" data-exam-id="${escapeHtml(exam.id)}">Завершить тест</button>` : ""}
+          </div>
         </section>
         <section><h2>Ученики (${exam.students.length})</h2>${renderStudentList(exam.students, false)}</section>
       </div>
@@ -262,6 +295,9 @@ function renderTeacherState(state) {
   for (const exam of exams) {
     if (exam.active) loadTeacherCode(exam.id);
   }
+  examList.querySelectorAll(".download-exam-results").forEach((button) => {
+    button.onclick = () => downloadResults(button, button.dataset.examId, content);
+  });
   examList.querySelectorAll(".stop-exam").forEach((button) => {
     button.onclick = async () => {
       try {

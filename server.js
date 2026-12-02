@@ -7,6 +7,7 @@ const http = require("node:http");
 const QRCode = require("qrcode");
 const { Pool } = require("pg");
 const { Server } = require("socket.io");
+const writeExcelFile = require("write-excel-file/node");
 
 const app = express();
 const server = http.createServer(app);
@@ -348,6 +349,98 @@ app.post("/api/teacher/login", (req, res) => {
 
 app.get("/api/teacher/state", teacherAuth, (_req, res) => {
   res.json(teacherState());
+});
+
+app.get("/api/teacher/exams/:examId/results.xlsx", teacherAuth, async (req, res) => {
+  const examRecord = exams.get(req.params.examId);
+  if (!examRecord) {
+    return res.status(404).json({ error: "Тест не найден." });
+  }
+
+  try {
+    const examStudents = [...students.values()]
+      .filter((student) => student.examId === examRecord.id)
+      .sort((left, right) => left.name.localeCompare(right.name, "ru"));
+    const headerStyle = {
+      fontWeight: "bold",
+      textColor: "#FFFFFF",
+      backgroundColor: "#5148ED",
+      align: "center",
+      alignVertical: "center",
+      height: 28,
+    };
+    const labelStyle = { fontWeight: "bold", textColor: "#172033" };
+    const sheetData = [
+      [{ value: examRecord.title, columnSpan: 6, fontWeight: "bold", fontSize: 16, textColor: "#172033", height: 30 }, null, null, null, null, null],
+      [{ value: "Статус теста", ...labelStyle }, examRecord.active ? "Открыт" : "Закрыт"],
+      [
+        { value: "Вопросов на ученика", ...labelStyle },
+        Math.min(EXAM_QUESTION_COUNT, examRecord.questions.length),
+        { value: "Учеников", ...labelStyle },
+        examStudents.length,
+        { value: "Сформировано", ...labelStyle },
+        { value: new Date(), type: Date, format: "dd.mm.yyyy hh:mm" },
+      ],
+      [null, null, null, null, null, null],
+      [
+        "Ученик", "Группа", "Статус", "Результат, %", "Отправлено", "Причина / предупреждение",
+      ].map((value) => ({ value, ...headerStyle })),
+      ...examStudents.map((student, index) => {
+        const rowStyle = index % 2 === 0 ? { backgroundColor: "#F3F5FA" } : {};
+        const cell = (value, options = {}) => ({ value, ...rowStyle, ...options });
+        return [
+          cell(student.name),
+          cell(student.group || ""),
+          cell(student.status === "submitted"
+            ? "Завершил"
+            : student.status === "disqualified"
+              ? "Аннулирован"
+              : "В процессе"),
+          student.score == null
+            ? cell("")
+            : cell(student.score, { type: Number, format: '0"%"' }),
+          student.submittedAt
+            ? cell(new Date(student.submittedAt), { type: Date, format: "dd.mm.yyyy hh:mm" })
+            : cell(""),
+          cell([student.reason, student.warning && `Предупреждение: ${student.warning}`]
+            .filter(Boolean)
+            .join(" · ")),
+        ];
+      }),
+    ];
+    const file = await writeExcelFile(sheetData, {
+      sheet: "Результаты",
+      columns: [
+        { width: 28 }, { width: 22 }, { width: 18 },
+        { width: 16 }, { width: 22 }, { width: 48 },
+      ],
+      stickyRowsCount: 5,
+      showGridLines: false,
+    }, {
+      fontFamily: "Arial",
+      fontSize: 11,
+    });
+    const buffer = await file.toBuffer();
+    const filename = examRecord.title
+      .trim()
+      .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
+      .replace(/[. ]+$/g, "")
+      .slice(0, 100) || "Результаты";
+    const safeFilename = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(filename)
+      ? `_${filename}`
+      : filename;
+    const encodedFilename = encodeURIComponent(`${safeFilename}.xlsx`)
+      .replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+    res
+      .status(200)
+      .type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+      .set("Content-Disposition", `attachment; filename="results.xlsx"; filename*=UTF-8''${encodedFilename}`)
+      .set("Cache-Control", "no-store")
+      .send(buffer);
+  } catch (error) {
+    console.error("Failed to export classroom results:", error);
+    res.status(500).json({ error: "Не удалось подготовить Excel-файл. Попробуйте ещё раз." });
+  }
 });
 
 app.post("/api/teacher/question-bank", teacherAuth, async (req, res) => {
