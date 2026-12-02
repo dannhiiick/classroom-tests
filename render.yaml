@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: classroom-tests
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: TEACHER_PIN
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: LOCAL_TEST_AUTOFILL
+        value: "true"
+      - key: LOCAL_TEST_STUDENT_NAMES
+        value: "Данияр Канатов ИТиЗД 25/23, Ким Константин ИТиЗД 25/23, Наурузов Дияс ИТиЗД 25/23, Мырзалы Баймұхаммед ИТиЗД 25/23, Сатпаев Адис ИТиЗД 25/23, Гринько Михаил ИТиЗД 25/23, Кайролданов Галымжан ИТиЗД 25/23, Джандыбаев Асанали ИТиЗД 25/23, Бигалинов Салимжан ИТиЗД 25/23"

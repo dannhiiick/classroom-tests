@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Класс — итоговая презентация проекта</title>
+  <style>
+    :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#172033;background:#e9edf5;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#172033;--muted:#667187;--purple:#635bff;--line:#e5e9f1;--paper:#fff;--soft:#f5f7fb;--green:#17825b;--amber:#a76611}
+    *{box-sizing:border-box}body{margin:0;min-width:320px}.toolbar{height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.brand{font-weight:850;font-size:18px;letter-spacing:-.5px}.brand span{color:var(--purple)}.toolbar-actions{display:flex;align-items:center;gap:8px}.toolbar button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.toolbar button:hover{border-color:#c6c2ff;color:#4f47ef}.toolbar .primary{background:var(--purple);color:#fff;border-color:var(--purple)}.counter{font-size:13px;color:var(--muted);min-width:48px;text-align:center}
+    main{padding:30px 14px 42px;display:flex;justify-content:center}.deck{width:min(calc(100vw - 28px),calc((100vh - 150px)*4/3),1040px);aspect-ratio:4/3;position:relative;filter:drop-shadow(0 18px 48px #25304b22)}.slide{display:none;position:absolute;inset:0;background:var(--paper);padding:6.3% 7.3% 6.6%;overflow:hidden;flex-direction:column}.slide.active{display:flex}.slide:after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--purple)}.slide-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line);color:#7d8799;font-size:clamp(8px,1.08vw,12px);letter-spacing:.05em}.slide-top b{color:#454d60;font-weight:750}.slide-num{white-space:nowrap}.content{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;padding:4.5% 0 3%}.eyebrow{margin:0 0 10px;color:var(--purple);font-size:clamp(9px,1.1vw,13px);font-weight:800;letter-spacing:.09em;text-transform:uppercase}.slide h1,.slide h2,.slide h3,.slide p{margin-top:0}.slide h1{font-size:clamp(31px,5.5vw,64px);line-height:1.04;letter-spacing:-.055em;margin:0 0 16px;max-width:90%}.slide h2{font-size:clamp(22px,3.7vw,42px);line-height:1.08;letter-spacing:-.045em;margin:0 0 18px}.slide h3{font-size:clamp(13px,1.85vw,20px);line-height:1.2;margin:0 0 7px}.lead{font-size:clamp(14px,2vw,23px);line-height:1.42;color:#465166;max-width:820px;margin-bottom:17px}.muted{color:var(--muted)}.small{font-size:clamp(9px,1.15vw,13px);line-height:1.45;color:var(--muted)}.note{font-size:clamp(9px,1.12vw,13px);line-height:1.4;color:#655018;background:#fff8e9;border-left:3px solid #e8ae4d;padding:9px 12px;margin-top:10px}.source-note{font-size:clamp(8px,1vw,11px);color:#8a93a4;margin-top:12px}.bottom{position:absolute;bottom:20px;left:7.3%;right:7.3%;display:flex;justify-content:space-between;color:#858ea0;font-size:clamp(8px,.95vw,11px)}
+    .cover{justify-content:center;text-align:center;background:linear-gradient(145deg,#fff 0%,#fff 59%,#f4f3ff 100%)}.cover .slide-top{position:absolute;top:7%;left:7.3%;right:7.3%}.cover h1{font-size:clamp(38px,7.1vw,80px);max-width:100%;margin:0 auto 16px}.cover .lead{margin:0 auto 28px;max-width:780px}.cover .content{align-items:center}.cover-meta{font-size:clamp(10px,1.3vw,15px);line-height:1.75;color:#737e92}.cover .logo-mark{width:56px;height:56px;display:grid;place-items:center;border-radius:16px;background:var(--purple);color:#fff;font-weight:900;font-size:25px;margin-bottom:24px;box-shadow:0 12px 28px #635bff40}.cover .bottom{justify-content:center}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.flat{padding:13px 15px;border-left:2px solid var(--purple);background:var(--soft);min-height:0}.flat p{font-size:clamp(10px,1.3vw,15px);line-height:1.42;margin:0;color:#556176}.flat .label{font-size:clamp(8px,1vw,11px);font-weight:800;color:var(--purple);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}.metric{font-size:clamp(26px,4vw,46px);line-height:1;font-weight:850;letter-spacing:-.05em;color:var(--purple)}.metric-note{font-size:clamp(9px,1.1vw,12px);color:var(--muted);margin-top:5px}.table{width:100%;border-collapse:collapse;font-size:clamp(9px,1.15vw,13px);line-height:1.33}.table th{text-align:left;color:#687386;font-size:.86em;font-weight:750;background:#f7f8fb}.table th,.table td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}.table td:first-child{font-weight:700;color:#313c51}.table .todo{color:#8a93a4}.pill{display:inline-block;border-radius:999px;padding:4px 8px;background:#f0efff;color:#5148ed;font-size:clamp(8px,.95vw,11px);font-weight:750}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:14px 0}.flow-step{padding:10px 10px 12px 0;position:relative}.flow-step:not(:last-child):after{content:"";position:absolute;right:7px;top:22px;width:20px;height:1px;background:#b9b5ff}.flow-num{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#efeeff;color:var(--purple);font-size:12px;font-weight:850;margin-bottom:9px}.flow-step b{display:block;font-size:clamp(9px,1.12vw,13px);margin-bottom:4px}.flow-step span{font-size:clamp(8px,1vw,11px);line-height:1.35;color:var(--muted);display:block}.chart{display:grid;gap:8px;margin-top:10px}.bar{display:grid;grid-template-columns:110px 1fr 74px;gap:9px;align-items:center;font-size:clamp(8px,1vw,11px)}.bar i{height:9px;background:#ecebff;border-radius:20px;overflow:hidden}.bar i:after{content:"";display:block;width:var(--w,0%);height:100%;background:var(--purple);border-radius:inherit}.placeholder{color:#838da0;font-style:italic}.product-screen{border:1px solid #e3e7f0;border-radius:11px;padding:13px;background:#fff;box-shadow:0 7px 20px #25304b0d}.screen-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;border-bottom:1px solid var(--line);font-size:clamp(8px,1vw,11px);font-weight:800}.screen-body{display:grid;grid-template-columns:1fr .8fr;gap:12px;padding-top:11px}.screen-block{background:var(--soft);border-radius:7px;padding:10px}.screen-block p{font-size:clamp(8px,1vw,11px);line-height:1.35;margin:5px 0 0;color:var(--muted)}.screen-lines{height:7px;background:#e4e8f1;border-radius:5px;margin:7px 0}.screen-lines.purple{background:#d9d6ff;width:80%}.screen-button{display:inline-block;background:var(--purple);color:white;border-radius:6px;padding:6px 9px;font-size:8px;font-weight:800;margin-top:7px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{font-size:clamp(8px,.96vw,11px);background:#f3f4f8;padding:5px 8px;border-radius:6px;color:#4f5a6d}.closing{text-align:center;align-items:center;background:linear-gradient(145deg,#fff,#f4f3ff)}.closing .content{align-items:center}.closing h1{max-width:100%}.closing .lead{max-width:680px}
+    @media(max-width:680px){.toolbar{padding:0 10px}.toolbar button{padding:8px 9px}.toolbar .secondary-text{display:none}main{padding:14px 0 24px}.deck{width:min(calc(100vw - 12px),calc((100vh - 115px)*4/3))}.slide{padding:5.4% 5.6% 7%}.slide-top{padding-bottom:7px}.bottom{left:5.6%;right:5.6%;bottom:12px}.table th,.table td{padding:5px 4px}.bar{grid-template-columns:70px 1fr 56px;gap:5px}.flat{padding:8px}.grid2,.grid3{gap:7px}}
+    @media print{@page{size:10in 7.5in;margin:0}body{background:#fff}.toolbar{display:none}main{display:block;padding:0}.deck{width:10in;height:7.5in;aspect-ratio:auto;filter:none}.slide,.slide.active{display:flex!important;position:relative;width:10in;height:7.5in;page-break-after:always;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}.slide:last-child{page-break-after:auto;break-after:auto}.slide:after{position:absolute}}
+  </style>
+</head>
+<body>
+  <header class="toolbar" aria-label="Управление презентацией">
+    <div class="brand">Класс<span>.</span></div>
+    <div class="toolbar-actions">
+      <button type="button" id="prev" aria-label="Предыдущий слайд">← <span class="secondary-text">Назад</span></button>
+      <span class="counter" id="counter" aria-live="polite">1 / 14</span>
+      <button type="button" id="next" aria-label="Следующий слайд">Вперёд <span class="secondary-text">→</span></button>
+      <button type="button" class="primary" onclick="window.print()">Печать / PDF</button>
+    </div>
+  </header>
+  <main>
+    <div class="deck" id="deck" aria-label="Презентация проекта Класс">
+      <section class="slide cover active" aria-label="Слайд 1">
+        <div class="slide-top"><b>Итоговая защита проекта · Рубеж 2</b><span class="slide-num">01 / 14</span></div>
+        <div class="content"><div class="logo-mark">К</div><p class="eyebrow">RS 3220 · Разработка StartUp</p><h1>Класс</h1><p class="lead">Сервис для запуска учебного теста и сбора результатов класса по QR-коду</p><div class="cover-meta">Команда: <span class="placeholder">[ФИО участников]</span><br>Астана · 2026</div></div>
+        <div class="bottom"><span>Название и формулировка основаны на прототипе проекта</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 2">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">02 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 1 · Проблема</p><h2>Проблема и клиент</h2>
+          <div class="grid2">
+            <div class="flat"><div class="label">Кто клиент</div><h3>Преподаватель, который проводит тест для группы</h3><p>Сегмент и масштаб рынка нужно уточнить интервью и данными.</p></div>
+            <div class="flat"><div class="label">Гипотеза проблемы</div><h3>На запуск теста и сбор ответов уходит лишнее время</h3><p>Потребность в простом подключении и общей картине ответов ещё предстоит подтвердить.</p></div>
+          </div>
+          <div class="grid2" style="margin-top:12px"><div class="flat"><div class="label">Как решают сейчас</div><p class="placeholder">[Указать инструменты и альтернативы после интервью]</p></div><div class="flat"><div class="label">Цена проблемы</div><p class="placeholder">[Измерить в минутах подготовки, ошибках и затратах]</p></div></div>
+          <div class="note">Главная цифра проблемы: пока не измерена. Нужны интервью с преподавателями и наблюдение за запуском теста.</div>
+        </div><div class="bottom"><span>Рабочая гипотеза, не подтверждённый результат исследования</span><span>02</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 3">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">03 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 1 · Доказательства спроса</p><h2>Проверка спроса</h2>
+          <table class="table"><thead><tr><th>Метод</th><th>Что есть сейчас</th><th>Следующий шаг</th></tr></thead><tbody>
+            <tr><td>Интервью</td><td class="todo">Данные не представлены</td><td>Поговорить минимум с 10 преподавателями</td></tr>
+            <tr><td>Опрос</td><td class="todo">Данные не представлены</td><td>Проверить частоту проблемы и важные функции</td></tr>
+            <tr><td>Пилот</td><td>В коде есть прототип учительского и ученического сценария</td><td>Провести занятия и зафиксировать подключение и завершение теста</td></tr>
+            <tr><td>Продажи</td><td class="todo">Данных о клиентах и выручке нет</td><td>После пилота проверить готовность платить</td></tr>
+          </tbody></table>
+          <div class="grid2" style="margin-top:15px"><div class="flat"><div class="label">Цитата клиента 1</div><p class="placeholder">[Добавить дословную цитату после интервью]</p></div><div class="flat"><div class="label">Цитата клиента 2</div><p class="placeholder">[Добавить дословную цитату после интервью]</p></div></div>
+          <div class="note">В текущих материалах нет результатов интервью, опроса, предзаказов или первых продаж.</div>
+        </div><div class="bottom"><span>Текущий статус: программный прототип</span><span>03</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 4">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">04 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 2 · Решение и MVP</p><h2>Тест от учителя до результата</h2>
+          <div class="flow"><div class="flow-step"><div class="flow-num">1</div><b>Учитель создаёт тест</b><span>Добавляет вопросы и варианты ответа в панели.</span></div><div class="flow-step"><div class="flow-num">2</div><b>Показывает QR-код</b><span>Код обновляется каждые 10 секунд.</span></div><div class="flow-step"><div class="flow-num">3</div><b>Ученики подключаются</b><span>Сканируют ссылку и вводят имя и группу.</span></div><div class="flow-step"><div class="flow-num">4</div><b>Учитель видит ход теста</b><span>Список участников, статусы и итоговый процент.</span></div></div>
+          <div class="grid2" style="align-items:stretch;margin-top:8px"><div class="screenshot-placeholder" style="min-height:145px;height:100%;border:1px dashed #b8bfd0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;color:#788398;background:#fafbfe"><b style="font-size:clamp(12px,1.6vw,18px);color:#475268;margin-bottom:8px">Скриншот MVP</b><span style="font-size:clamp(9px,1.1vw,13px);line-height:1.4;max-width:250px">[Вставить изображение страницы учителя или участника из прототипа]</span></div>
+            <div style="align-self:center"><div class="metric">без таймера</div><div class="metric-note">ученик проходит тест в удобном темпе</div><div class="chips" style="margin-top:12px"><span>Вход по QR</span><span>Автоперемешивание</span><span>Статусы участников</span><span>Результат в процентах</span></div><p class="small" style="margin-top:10px">Ссылка для входа действительна 2 минуты. Вопросы и варианты перемешиваются для каждой попытки.</p></div></div>
+        </div><div class="bottom"><span>Прототип не содержит подтверждённых показателей эффективности</span><span>04</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 5">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">05 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 3 · Рынок</p><h2>Размер рынка: TAM · SAM · SOM</h2>
+          <div class="grid3"><div class="flat"><div class="label">TAM · Весь рынок</div><h3>[N преподавателей]</h3><p>× годовая цена решения = <b>[сумма]</b></p><p class="small">География и тип учебных организаций требуют определения.</p></div><div class="flat"><div class="label">SAM · Доступный сегмент</div><h3>[N организаций / преподавателей]</h3><p>× годовая цена = <b>[сумма]</b></p><p class="small">Сегмент, который можно обслуживать текущим продуктом.</p></div><div class="flat"><div class="label">SOM · Доля на 1–2 года</div><h3>[N первых клиентов]</h3><p>× годовая цена = <b>[сумма]</b></p><p class="small">Доля с учётом каналов и ресурсов команды.</p></div></div>
+          <div class="chart"><div class="bar"><span>TAM</span><i></i><span class="placeholder">[оценить]</span></div><div class="bar"><span>SAM</span><i></i><span class="placeholder">[оценить]</span></div><div class="bar"><span>SOM</span><i></i><span class="placeholder">[оценить]</span></div></div>
+          <div class="note">Рыночные цифры не содержатся в сайте. Для расчёта нужны официальная статистика по учебным организациям и проверенная цена.</div>
+        </div><div class="bottom"><span>Источники для заполнения: статистика образования, интервью, тарифы альтернатив</span><span>05</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 6">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">06 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 4 · Бизнес-модель</p><h2>Кто платит и за что</h2>
+          <table class="table"><thead><tr><th>Плательщик · гипотеза</th><th>Ценность</th><th>Вариант оплаты</th><th>Цена</th></tr></thead><tbody>
+            <tr><td>Учебная организация</td><td>Инструмент для запуска занятий и просмотра результатов</td><td>Годовая лицензия</td><td class="todo">[проверить]</td></tr>
+            <tr><td>Преподаватель</td><td>Самостоятельное проведение тестов для групп</td><td>Подписка или оплата за период</td><td class="todo">[проверить]</td></tr>
+          </tbody></table>
+          <div class="grid2" style="margin-top:18px"><div class="flat"><div class="label">Обоснование цены</div><p class="placeholder">[Сравнить альтернативы и спросить о готовности платить]</p></div><div class="flat"><div class="label">Маржа с единицы</div><p class="placeholder">Цена − переменные затраты = [тг] ([%])</p><p class="small">Нужны расходы на инфраструктуру, поддержку и подключение клиента.</p></div></div>
+          <div class="note">Платная модель — гипотеза для проверки. Данных о тарифах и платежах у проекта пока нет.</div>
+        </div><div class="bottom"><span>Тарифы и готовность платить не указаны в материалах</span><span>06</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 7">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">07 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 4 · Конкуренты</p><h2>Конкуренты и отличие</h2>
+          <table class="table"><thead><tr><th>Критерий</th><th>Класс · MVP</th><th>[Альтернатива 1]</th><th>[Альтернатива 2]</th><th>[Альтернатива 3]</th></tr></thead><tbody>
+            <tr><td>Цена</td><td>Не установлена</td><td class="todo">[собрать]</td><td class="todo">[собрать]</td><td class="todo">[собрать]</td></tr>
+            <tr><td>Подключение по QR</td><td>Есть</td><td class="todo">[проверить]</td><td class="todo">[проверить]</td><td class="todo">[проверить]</td></tr>
+            <tr><td>Отчёт учителю</td><td>Статус и процент ответов</td><td class="todo">[проверить]</td><td class="todo">[проверить]</td><td class="todo">[проверить]</td></tr>
+            <tr><td>Работа без таймера</td><td>Есть</td><td class="todo">[проверить]</td><td class="todo">[проверить]</td><td class="todo">[проверить]</td></tr>
+          </tbody></table>
+          <div class="note">MVP совмещает QR-вход, обновление ссылки и статусы класса. Конкурентов ещё нужно сравнить по тарифам и интервью.</div>
+        </div><div class="bottom"><span></span><span>07</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 8">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">08 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 5 · Привлечение</p><h2>Каналы и экономика</h2>
+          <table class="table"><thead><tr><th>Канал для проверки</th><th>Бюджет</th><th>Клиенты</th><th>CAC</th></tr></thead><tbody>
+            <tr><td>Демонстрации преподавателям</td><td class="todo">[тг]</td><td class="todo">[N]</td><td class="todo">[тг]</td></tr>
+            <tr><td>Пилот в учебной организации</td><td class="todo">[тг]</td><td class="todo">[N]</td><td class="todo">[тг]</td></tr>
+            <tr><td>Рекомендации преподавателей</td><td class="todo">[тг]</td><td class="todo">[N]</td><td class="todo">[тг]</td></tr>
+          </tbody></table>
+          <div class="grid3" style="margin-top:9px"><div class="flat" style="padding:8px 10px"><div class="metric">CAC</div><p>Расходы ÷ новые платящие клиенты</p><p class="placeholder">[значение]</p></div><div class="flat" style="padding:8px 10px"><div class="metric">LTV</div><p>Валовая прибыль с клиента за срок</p><p class="placeholder">[значение]</p></div><div class="flat" style="padding:8px 10px"><div class="metric">LTV / CAC</div><p>Порог устойчивого привлечения</p><p class="placeholder">[значение]</p></div></div>
+        </div><div class="bottom"><span>Расчёты нужно подтвердить пилотами</span><span>08</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 9">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">09 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 6 · Финансовая модель</p><h2>Сценарий бюджета · 10 млн тг</h2>
+          <div class="grid2" style="align-items:start"><table class="table"><thead><tr><th>Статья</th><th>Сумма, тг</th><th>Доля</th></tr></thead><tbody>
+            <tr><td>Разработка и тестирование</td><td class="todo">[заполнить]</td><td>[ ]%</td></tr><tr><td>Инфраструктура и безопасность</td><td class="todo">[заполнить]</td><td>[ ]%</td></tr><tr><td>Пилоты и маркетинг</td><td class="todo">[заполнить]</td><td>[ ]%</td></tr><tr><td>Поддержка и запуск</td><td class="todo">[заполнить]</td><td>[ ]%</td></tr><tr><td>Резерв (не менее 10%)</td><td class="todo">[от 1 000 000]</td><td>[≥10]%</td></tr><tr><td><b>Итого по шаблону</b></td><td><b>10 000 000</b></td><td><b>100%</b></td></tr>
+          </tbody></table><div><div class="flat"><div class="label">Допущения для модели</div><p>Цена: <span class="placeholder">[тг]</span><br>Продажи: <span class="placeholder">[клиентов / мес.]</span><br>Переменные затраты: <span class="placeholder">[%]</span><br>Постоянные расходы: <span class="placeholder">[тг / мес.]</span><br>Горизонт: 36 месяцев</p></div><div class="note">10 млн тг — сумма из шаблона презентации, а не подтверждённая потребность проекта. Распределение и запрашиваемый бюджет не предоставлены.</div></div></div>
+        </div><div class="bottom"><span>Черновая структура модели · значения нужно подтвердить сметой</span><span>09</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 10">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">10 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 6 · Финансовые показатели</p><h2>Безубыточность и сценарии</h2>
+          <div class="grid2"><div class="flat"><div class="label">Ключевые показатели</div><table class="table"><tbody><tr><td>Точка безубыточности</td><td class="placeholder">[ ] клиентов / мес.</td></tr><tr><td>Окупаемость</td><td class="placeholder">[ ] месяцев</td></tr><tr><td>NPV · ставка и срок</td><td class="placeholder">[ ] тг</td></tr><tr><td>IRR</td><td class="placeholder">[ ]%</td></tr></tbody></table></div><div class="flat"><div class="label">Сценарии · 1-й год</div><table class="table"><thead><tr><th>Сценарий</th><th>Допущение</th><th>Выручка</th></tr></thead><tbody><tr><td>Низкий</td><td>Продажи −20%, цена −5%</td><td class="placeholder">[тг]</td></tr><tr><td>Базовый</td><td>По модели</td><td class="placeholder">[тг]</td></tr><tr><td>Высокий</td><td>Продажи +20%</td><td class="placeholder">[тг]</td></tr></tbody></table></div></div>
+          <div class="note">Показатели нельзя рассчитать без тарифа, числа клиентов, затрат и темпа роста. Налоговые пороги и ставки нужно сверить с актуальными официальными правилами перед защитой.</div>
+        </div><div class="bottom"><span>Сценарные допущения перенесены из структуры шаблона</span><span>10</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 11">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">11 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 7 · Право и налоги</p><h2>Правовая и налоговая часть</h2>
+          <div class="grid3"><div class="flat"><div class="label">Форма</div><h3>[ИП / ТОО]</h3><p>Выбор зависит от состава основателей, ответственности и способа привлечения средств.</p></div><div class="flat"><div class="label">Налоговый режим</div><h3>[уточнить]</h3><p>Ставку и пороги проверить по актуальным правилам на дату подачи.</p></div><div class="flat"><div class="label">Поддержка</div><h3>[программа / оператор]</h3><p>Указать условия, срок подачи и применимость к проекту.</p></div></div>
+          <div class="flat" style="margin-top:14px"><div class="label">Документы для подготовки</div><div class="chips"><span>Соглашение основателей</span><span>Права на код и дизайн</span><span>Политика обработки данных</span><span>Условия сервиса</span></div><p class="small" style="margin-top:9px">Это список для проверки, а не юридическое заключение.</p></div>
+          <div class="note">Материалы сайта не описывают регистрацию проекта, налоговый режим, документы или полученную господдержку.</div>
+        </div><div class="bottom"><span>Правовой статус и налоги требуют отдельной проверки</span><span>11</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 12">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">12 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 8 · Команда</p><h2>Команда проекта</h2>
+          <div class="grid3"><div class="flat"><div class="label">Участник 1</div><h3>[ФИО]</h3><p>Роль: <span class="placeholder">[CEO / продукт]</span></p><p>Вклад: <span class="placeholder">[что сделал]</span></p></div><div class="flat"><div class="label">Участник 2</div><h3>[ФИО]</h3><p>Роль: <span class="placeholder">[разработка]</span></p><p>Вклад: <span class="placeholder">[что сделал]</span></p></div><div class="flat"><div class="label">Участник 3</div><h3>[ФИО]</h3><p>Роль: <span class="placeholder">[маркетинг / финансы]</span></p><p>Вклад: <span class="placeholder">[что сделал]</span></p></div></div>
+          <div class="flat" style="margin-top:14px"><div class="label">Что уже сделано</div><p>В проекте есть веб-интерфейс для входа учителя и ученика, создание теста, QR-подключение и отображение статуса участников.</p></div>
+          <div class="flat" style="margin-top:9px"><div class="label">Каких компетенций может не хватать</div><p class="placeholder">[Уточнить после распределения ролей: продажи в учебные организации, информационная безопасность, внедрение и поддержка]</p></div>
+        </div><div class="bottom"><span>Состав команды и подтверждённый вклад пока не указаны</span><span>12</span></div>
+      </section>
+
+      <section class="slide" aria-label="Слайд 13">
+        <div class="slide-top"><b>Класс · RS 3220 «Разработка StartUp»</b><span class="slide-num">13 / 14</span></div>
+        <div class="content"><p class="eyebrow">Критерий 8 · Запрос и план</p><h2>План следующих 12 месяцев</h2>
+          <div class="grid2" style="align-items:center;margin-bottom:13px"><div class="flat"><div class="label">Запрос команды</div><h3 class="placeholder">[сумма] тг на [цель]</h3><p>Ожидаемый результат через 12 месяцев: <span class="placeholder">[метрика]</span></p></div><div class="flat"><div class="label">Главный риск</div><p class="placeholder">[Риск отсутствия спроса / оплаты] → [проверить интервью и провести пилот до расширения]</p></div></div>
+          <table class="table"><thead><tr><th>Период</th><th>Рабочий план</th><th>Результат, который нужно измерить</th></tr></thead><tbody><tr><td>Q1</td><td>Интервью и настройка пилотного теста</td><td>[N интервью, N пилотных групп]</td></tr><tr><td>Q2</td><td>Проведение пилотов и исправление проблем входа</td><td>[доля подключившихся и завершивших тест]</td></tr><tr><td>Q3</td><td>Проверка цены и модели оплаты</td><td>[конверсия в платный пилот]</td></tr><tr><td>Q4</td><td>Подготовка плана запуска на выбранный сегмент</td><td>[клиенты, выручка, затраты]</td></tr></tbody></table>
+          <div class="source-note">План — проектное предложение для заполнения, не утверждённый календарь.</div>
+        </div><div class="bottom"><span>Сроки и показатели согласовать с командой</span><span>13</span></div>
+      </section>
+
+      <section class="slide closing" aria-label="Слайд 14">
+        <div class="slide-top"><b>Итоговая защита · RS 3220</b><span class="slide-num">14 / 14</span></div>
+        <div class="content"><p class="eyebrow">Спасибо за внимание</p><h1>Класс</h1><p class="lead">Инструмент для учебного теста, к которому класс подключается по QR-коду</p><div class="cover-meta">Контакты: <span class="placeholder">[Telegram / телефон / e-mail]</span><br>Сайт / MVP: <span class="placeholder">[ссылка на прототип]</span></div><div class="note" style="max-width:600px;text-align:left;margin-top:24px">Тестовые учебные материалы использованы только для демонстрации работы платформы. Наполнение можно заменить материалами проекта.</div></div>
+        <div class="bottom"><span>Класс · Астана · 2026</span><span>14</span></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    (()=>{const slides=[...document.querySelectorAll('.slide')],counter=document.querySelector('#counter');let current=0;function show(index){current=(index+slides.length)%slides.length;slides.forEach((slide,i)=>slide.classList.toggle('active',i===current));counter.textContent=`${current+1} / ${slides.length}`;document.querySelector('#prev').disabled=current===0;document.querySelector('#next').disabled=current===slides.length-1;history.replaceState(null,'',`#${current+1}`)}document.querySelector('#prev').addEventListener('click',()=>show(current-1));document.querySelector('#next').addEventListener('click',()=>show(current+1));document.addEventListener('keydown',event=>{if(['ArrowRight','PageDown',' '].includes(event.key)){event.preventDefault();show(Math.min(current+1,slides.length-1))}else if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();show(Math.max(current-1,0))}else if(event.key==='Home')show(0);else if(event.key==='End')show(slides.length-1)});const start=Number(location.hash.slice(1));if(start>0&&start<=slides.length)show(start-1)})();
+  </script>
+</body>
+</html>
