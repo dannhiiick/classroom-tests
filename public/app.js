@@ -6,8 +6,9 @@ const studentOfflineKey = "classroom.studentOffline";
 const studentWarningReportedKey = "classroom.studentWarningReported";
 const longInterruptionWarningMs = 60_000;
 let teacherSocket;
-let examCodeTimer;
+const examCodeTimers = new Map();
 let questions = [];
+let questionBankDirty = false;
 let studentSubmitted = false;
 let showStudentsByGroup = false;
 
@@ -166,95 +167,114 @@ function renderTeacherDashboard() {
 }
 
 function renderTeacherState(state) {
-  clearTimeout(examCodeTimer);
   const content = document.querySelector("#teacher-content");
   if (!content) return;
-  if (!state.exam) {
-    content.innerHTML = `
-      <div class="grid">
-        <section class="card">
-          <h2>Создать тест</h2><p>Добавьте вопросы с вариантами ответа. Результат рассчитывается автоматически в процентах.</p>
-          <form id="create-exam">
-            <label for="exam-title">Название теста</label><input id="exam-title" maxlength="120" required>
-            <div class="question-form import-form">
-              <label for="exam-import">Вставить вопросы одним блоком</label>
-              <textarea id="exam-import" class="import-textarea" placeholder="<question> Текст вопроса&#10;<variant>Правильный вариант&#10;<variant>Второй вариант&#10;&#10;<question> Следующий вопрос&#10;<variant>Правильный вариант&#10;<variant>Второй вариант"></textarea>
-              <div class="notice">Первый вариант после каждого вопроса считается правильным.</div>
-              <div class="form-actions"><button class="button secondary" type="button" id="import-questions">Импортировать вопросы</button></div>
-            </div>
-            <div class="question-form">
-              <label for="question-prompt">Вопрос</label><input id="question-prompt" maxlength="500">
-              <label for="question-options">Варианты ответа (каждый с новой строки)</label><textarea id="question-options" placeholder="Первый вариант&#10;Второй вариант"></textarea>
-              <div class="inline-fields"><div><label for="correct-answer">Номер правильного ответа</label><input id="correct-answer" type="number" min="1" max="8" value="1"></div><div class="form-actions"><button class="button secondary" type="button" id="add-question">Добавить вопрос</button></div></div>
-            </div>
-            <div id="question-list">${renderQuestionEditor()}</div>
-            <div class="form-actions"><button class="button">Создать и открыть тест</button></div>
-          </form>
-        </section>
-        <section class="card"><h2>Подключение класса</h2><p>После запуска появится QR-код. Он будет обновляться автоматически, а уже подключившиеся ученики продолжат тест без ограничения по времени.</p></section>
-      </div>`;
-    document.querySelector("#add-question").onclick = addQuestion;
-    document.querySelector("#import-questions").onclick = importQuestions;
-    document.querySelector("#question-list").onclick = (event) => {
-      const button = event.target.closest(".remove-question");
-      if (!button) return;
-      questions.splice(Number(button.dataset.index), 1);
-      document.querySelector("#question-list").innerHTML = renderQuestionEditor();
-    };
-    document.querySelector("#create-exam").onsubmit = async (event) => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      if (questions.length === 0) return showError(form, "Добавьте хотя бы один вопрос.");
-      try {
-        await request("/api/teacher/exams", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${localStorage.getItem(teacherTokenKey)}` },
-          body: JSON.stringify({ title: form.elements["exam-title"].value, questions }),
-        });
-        questions = [];
-      } catch (error) {
-        showError(form, error.message);
-      }
-    };
-    return;
+  if (!questionBankDirty) {
+    questions = (state.questionBank || []).map((question) => ({
+      ...question,
+      options: [...question.options],
+    }));
   }
-
-  const exam = state.exam;
+  const savedQuestionCount = (state.questionBank || []).length;
   content.innerHTML = `
     <div class="grid">
       <section class="card">
-        <div class="eyebrow">${exam.active ? "Тест открыт" : "Тест закрыт"}</div><h2>${escapeHtml(exam.title)}</h2>
-        ${exam.active ? `
-          <div class="qr-layout">
-            <img class="qr-image" id="qr" alt="Актуальный QR-код для входа">
-            <div><p>QR-код обновляется автоматически каждые 10 секунд. Ссылка остаётся действительной 2 минуты, чтобы ученик успел заполнить форму; после входа тест проходит без ограничения по времени.</p></div>
+        <h2>Банк вопросов</h2><p>Сохраните до 200 вопросов в базе. Каждый ученик получает свою случайную выборку из 40 вопросов; банк можно использовать повторно.</p>
+        <form id="create-exam">
+          <label for="exam-title">Название экзамена</label><input id="exam-title" maxlength="120" required>
+          <div class="question-form import-form">
+            <label for="exam-import">Вставить вопросы одним блоком</label>
+            <textarea id="exam-import" class="import-textarea" placeholder="<question> Текст вопроса&#10;<variant>Правильный вариант&#10;<variant>Второй вариант&#10;&#10;<question> Следующий вопрос&#10;<variant>Правильный вариант&#10;<variant>Второй вариант"></textarea>
+            <div class="notice">Первый вариант после каждого вопроса считается правильным.</div>
+            <div class="form-actions"><button class="button secondary" type="button" id="import-questions">Импортировать вопросы</button></div>
           </div>
-          <div class="form-actions"><button class="button danger" id="stop-exam">Завершить тест</button></div>
-        ` : '<div class="notice">Доступ для новых учеников закрыт. Создание следующего теста заменит этот тест и его результаты.</div><div class="form-actions"><button class="button" id="new-exam">Создать новый тест</button></div>'}
-        <div class="muted">${exam.questions.length} вопросов</div>
+          <div class="question-form">
+            <label for="question-prompt">Вопрос</label><input id="question-prompt" maxlength="500">
+            <label for="question-options">Варианты ответа (каждый с новой строки)</label><textarea id="question-options" placeholder="Первый вариант&#10;Второй вариант"></textarea>
+            <div class="inline-fields"><div><label for="correct-answer">Номер правильного ответа</label><input id="correct-answer" type="number" min="1" max="8" value="1"></div><div class="form-actions"><button class="button secondary" type="button" id="add-question">Добавить вопрос</button></div></div>
+          </div>
+          <div id="question-list">${renderQuestionEditor()}</div>
+          <div class="form-actions">
+            <button type="button" class="button secondary" id="save-question-bank">Сохранить банк (${questions.length})</button>
+            <button class="button" ${savedQuestionCount < 40 ? "disabled" : ""}>Запустить тест · 40 вопросов</button>
+          </div>
+        </form>
       </section>
-      <section class="card"><div class="toolbar"><h2>Ученики <span id="student-count">(${state.students.length})</span></h2><button type="button" class="button secondary" id="toggle-groups">${showStudentsByGroup ? "Показать всех" : "По группам"}</button></div><div id="students-list">${renderStudentList(state.students, showStudentsByGroup)}</div></section>
-    </div>`;
-  document.querySelector("#toggle-groups").onclick = () => {
-    showStudentsByGroup = !showStudentsByGroup;
-    document.querySelector("#toggle-groups").textContent = showStudentsByGroup ? "Показать всех" : "По группам";
-    document.querySelector("#students-list").innerHTML = renderStudentList(state.students, showStudentsByGroup);
+      <section class="card"><h2>Одновременные тесты</h2><p>Можно запускать несколько экзаменов из одного банка. У каждого ученика в экзамене будет собственная случайная выборка и отдельный порядок вопросов.</p><div class="notice">Сейчас в сохранённом банке: ${savedQuestionCount} вопросов. Для запуска нужно не меньше 40.</div></section>
+    </div>
+    <div id="exam-list"></div>`;
+  document.querySelector("#add-question").onclick = addQuestion;
+  document.querySelector("#import-questions").onclick = importQuestions;
+  document.querySelector("#question-list").onclick = (event) => {
+    const button = event.target.closest(".remove-question");
+    if (!button) return;
+    questions.splice(Number(button.dataset.index), 1);
+    questionBankDirty = true;
+    document.querySelector("#question-list").innerHTML = renderQuestionEditor();
   };
-  if (exam.active) {
-    loadTeacherCode();
-    document.querySelector("#stop-exam").onclick = async () => {
+  document.querySelector("#save-question-bank").onclick = async () => {
+    const form = document.querySelector("#create-exam");
+    try {
+      await request("/api/teacher/question-bank", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${localStorage.getItem(teacherTokenKey)}` },
+        body: JSON.stringify({ questions }),
+      });
+      questionBankDirty = false;
+      const state = await request("/api/teacher/state", {
+        headers: { Authorization: `Bearer ${localStorage.getItem(teacherTokenKey)}` },
+      });
+      renderTeacherState(state);
+    } catch (error) {
+      showError(form, error.message);
+    }
+  };
+  document.querySelector("#create-exam").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (savedQuestionCount < 40) return showError(form, "Сначала сохраните в банк минимум 40 вопросов.");
+    try {
+      await request("/api/teacher/exams", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${localStorage.getItem(teacherTokenKey)}` },
+        body: JSON.stringify({ title: form.elements["exam-title"].value }),
+      });
+    } catch (error) {
+      showError(form, error.message);
+    }
+  };
+  const exams = state.exams || [];
+  const examList = document.querySelector("#exam-list");
+  examList.innerHTML = exams.length ? exams.slice().reverse().map((exam) => `
+    <div class="card exam-card">
+      <div class="grid">
+        <section>
+          <div class="eyebrow">${exam.active ? "Тест открыт" : "Тест закрыт"}</div><h2>${escapeHtml(exam.title)}</h2>
+          ${exam.active ? `
+            <div class="qr-layout"><img class="qr-image" id="qr-${escapeHtml(exam.id)}" alt="QR-код для входа"><div><p>Отдельный QR-код теста. Ссылка обновляется каждые 10 секунд.</p></div></div>
+            <div class="form-actions"><button class="button danger stop-exam" data-exam-id="${escapeHtml(exam.id)}">Завершить тест</button></div>
+          ` : '<div class="notice">Доступ для новых учеников закрыт. Результаты сохранены.</div>'}
+          <div class="muted">${exam.questionCount} вопросов на ученика</div>
+        </section>
+        <section><h2>Ученики (${exam.students.length})</h2>${renderStudentList(exam.students, false)}</section>
+      </div>
+    </div>`).join("") : '<div class="card empty">Активных и сохранённых тестов пока нет.</div>';
+  for (const exam of exams) {
+    if (exam.active) loadTeacherCode(exam.id);
+  }
+  examList.querySelectorAll(".stop-exam").forEach((button) => {
+    button.onclick = async () => {
       try {
         await request("/api/teacher/exam/stop", {
           method: "POST",
           headers: { Authorization: `Bearer ${localStorage.getItem(teacherTokenKey)}` },
+          body: JSON.stringify({ examId: button.dataset.examId }),
         });
       } catch (error) {
         showError(content, error.message);
       }
     };
-  } else {
-    document.querySelector("#new-exam").onclick = () => renderTeacherState({ exam: null, students: [] });
-  }
+  });
 }
 
 function addQuestion() {
@@ -265,7 +285,9 @@ function addQuestion() {
   if (!prompt || options.length < 2 || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= options.length) {
     return showError(form, "Введите вопрос, минимум два варианта и номер правильного ответа.");
   }
+  if (questions.length >= 200) return showError(form, "В банке может быть не больше 200 вопросов.");
   questions.push({ prompt, options, correctIndex });
+  questionBankDirty = true;
   document.querySelector("#question-prompt").value = "";
   document.querySelector("#question-options").value = "";
   document.querySelector("#question-list").innerHTML = renderQuestionEditor();
@@ -285,23 +307,27 @@ function importQuestions() {
   }
   const form = document.querySelector("#create-exam");
   if (!imported.length) return showError(form, "Не удалось найти вопросы. Используйте теги <question> и <variant>.");
+  if (questions.length + imported.length > 200) {
+    return showError(form, "В банке может быть не больше 200 вопросов. Удалите лишние или импортируйте меньше.");
+  }
   questions.push(...imported);
+  questionBankDirty = true;
   document.querySelector("#exam-import").value = "";
   document.querySelector("#question-list").innerHTML = renderQuestionEditor();
   showError(form, `Импортировано вопросов: ${imported.length}. Первый вариант каждого вопроса считается правильным.`);
 }
 
-async function loadTeacherCode() {
+async function loadTeacherCode(examId) {
   const token = localStorage.getItem(teacherTokenKey);
   try {
-    const result = await request("/api/teacher/code", {
+    const result = await request(`/api/teacher/code?examId=${encodeURIComponent(examId)}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    const image = document.querySelector("#qr");
+    const image = document.getElementById(`qr-${examId}`);
     if (!image) return;
     image.src = result.dataUrl;
-    clearTimeout(examCodeTimer);
-    examCodeTimer = setTimeout(loadTeacherCode, Math.max(50, result.expiresAt - Date.now() + 40));
+    clearTimeout(examCodeTimers.get(examId));
+    examCodeTimers.set(examId, setTimeout(() => loadTeacherCode(examId), Math.max(50, result.expiresAt - Date.now() + 40)));
   } catch (error) {
     const content = document.querySelector("#teacher-content");
     if (content) showError(content, error.message);

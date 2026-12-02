@@ -85,6 +85,7 @@ textarea { min-height: 105px; resize: vertical; }
 .empty { padding: 20px 0; color: #7a8495; font-size: 14px; }
 .score { margin: 20px 0; color: #635bff; font-size: 48px; font-weight: 850; letter-spacing: -2px; }
 .muted { color: #7a8495; font-size: 13px; }
+.exam-card { margin-top: 18px; }
 
 @media (max-width: 700px) {
   .page { margin-top: 30px; }
